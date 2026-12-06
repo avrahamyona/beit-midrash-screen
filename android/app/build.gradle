@@ -6,8 +6,8 @@ android {
         applicationId 'com.alehadas.screen'
         minSdk 21
         targetSdk 33
-        versionCode (System.getenv('BUILD_NUM') ?: '1').toInteger()
-        versionName '1.0.' + (System.getenv('BUILD_NUM') ?: '1')
+        versionCode = Integer.parseInt(System.getenv('BUILD_NUM') ?: '1')
+        versionName = '1.0.' + (System.getenv('BUILD_NUM') ?: '1')
     }
     signingConfigs {
         release {
