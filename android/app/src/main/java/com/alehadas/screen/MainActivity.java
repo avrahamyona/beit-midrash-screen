@@ -30,6 +30,9 @@ public class MainActivity extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean loadedOk = false;
     private final Runnable retry = new Runnable() { @Override public void run() { if (web != null) web.loadUrl(URL); } };
+    private final Runnable updateTick = new Runnable() {
+        @Override public void run() { Updater.check(MainActivity.this); h.postDelayed(this, 6 * 60 * 60 * 1000L); }
+    };
     private final Runnable periodic = new Runnable() {
         @Override public void run() { if (web != null && !loadedOk) web.loadUrl(URL); h.postDelayed(this, 10 * 60 * 1000); }
     };
@@ -43,6 +46,7 @@ public class MainActivity extends Activity {
         askOverlayOnce();
         registerNet();
         h.postDelayed(periodic, 10 * 60 * 1000);
+        h.postDelayed(updateTick, 20 * 1000);
     }
 
     private void createWeb() {
