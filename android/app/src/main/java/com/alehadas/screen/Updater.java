@@ -22,7 +22,7 @@ import org.json.JSONObject;
 
 /** Checks GitHub's latest release and installs a newer APK through PackageInstaller. */
 public class Updater {
-    static final String API = "https://api.github.com/repos/avrahamyona/beit-midrash-screen/releases/latest";
+    static final String API = "https://api.github.com/repos/halehadas10/beit-midrash-screen/releases/latest";
     private static volatile boolean running = false;
 
     public static void check(final Activity a) {

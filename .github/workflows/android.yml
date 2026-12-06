@@ -20,11 +20,13 @@ jobs:
       - name: keystore
         run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/screen.jks"
         env: { KEYSTORE_B64: '${{ secrets.KEYSTORE_B64 }}' }
+      - name: build number
+        run: echo "BUILD_NUM=$((GITHUB_RUN_NUMBER+OFFSET))" >> $GITHUB_ENV
+        env: { OFFSET: '200' }
       - name: build
         working-directory: android
         run: gradle --no-daemon assembleRelease
         env:
-          BUILD_NUM: ${{ github.run_number }}
           KEYSTORE_PATH: ${{ runner.temp }}/screen.jks
           KS_PASS: ${{ secrets.KS_PASS }}
       - name: release
@@ -33,4 +35,4 @@ jobs:
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
           cp "$APK" BeitMidrashScreen.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest BeitMidrashScreen.apk --title "מסך בית המדרש 1.0.${{ github.run_number }}" --notes "Build ${{ github.run_number }}" --latest
+          gh release create latest BeitMidrashScreen.apk --title "מסך בית המדרש 1.0.${{ env.BUILD_NUM }}" --notes "Build ${{ env.BUILD_NUM }}" --latest

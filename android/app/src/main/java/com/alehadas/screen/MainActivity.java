@@ -25,7 +25,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
-    static final String URL = "https://beit-midrash-screen.avi-music.workers.dev/";
+    static final String URL = "https://beit-midrash-screen.aleh-hadas.workers.dev/";
     private WebView web;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean loadedOk = false;
