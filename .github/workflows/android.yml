@@ -22,7 +22,7 @@ jobs:
         env: { KEYSTORE_B64: '${{ secrets.KEYSTORE_B64 }}' }
       - name: build number
         run: echo "BUILD_NUM=$((GITHUB_RUN_NUMBER+OFFSET))" >> $GITHUB_ENV
-        env: { OFFSET: '200' }
+        env: { OFFSET: '100' }
       - name: build
         working-directory: android
         run: gradle --no-daemon assembleRelease
