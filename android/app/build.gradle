@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.alehadas.screen'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.alehadas.screen'
+        minSdk 21
+        targetSdk 33
+        versionCode (System.getenv('BUILD_NUM') ?: '1').toInteger()
+        versionName '1.0.' + (System.getenv('BUILD_NUM') ?: '1')
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KS_PASS')
+                keyAlias 'screen'
+                keyPassword System.getenv('KS_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_PATH')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

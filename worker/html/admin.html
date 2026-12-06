@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ניהול מסך בית המדרש</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f8;font-family:system-ui,"Segoe UI",Arial,sans-serif;color:#1b2430}
+header{background:#14213d;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10}
+header h1{font-size:20px;margin:0;flex:1}
+button,.btn{background:#2b6cb0;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:15px;cursor:pointer;font-family:inherit}
+button.sec{background:#e2e8f0;color:#1b2430}button.red{background:#c53030}button.green{background:#2f855a}
+button:disabled{opacity:.5}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 10px;font-size:17px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=number],input[type=password],input[type=date],textarea{border:1px solid #cbd5e0;border-radius:8px;padding:8px;font-size:15px;font-family:inherit}
+textarea{width:100%;min-height:70px}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#fff}
+.item.off{opacity:.55}.item.drag{outline:2px dashed #2b6cb0}
+.thumb{width:130px;height:74px;border-radius:6px;background:#000;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;text-align:center;overflow:hidden}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
+.meta{flex:1;min-width:0}.meta .t{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.meta input.name{flex:1;min-width:0}
+.small{font-size:13px;color:#5a6676}
+.grip{cursor:grab;font-size:22px;color:#8795a8;padding:0 4px;user-select:none}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #cbd5e0;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;z-index:10}
+#login{max-width:340px;margin:12vh auto;text-align:center}
+#login input{width:100%;margin-bottom:10px}
+.prog{height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-top:6px}.prog>div{height:100%;background:#2f855a;width:0}
+#msg{color:#2f855a;font-weight:600}.err{color:#c53030!important}
+</style></head><body>
+<div id="login" class="card" style="display:none"><h2>ניהול מסך בית המדרש</h2>
+<input type="password" id="pw" placeholder="סיסמה" autofocus><button id="loginBtn" style="width:100%">כניסה</button><p id="lerr" class="err"></p></div>
+<div id="app" style="display:none">
+<header><h1>מסך בית המדרש</h1><a class="btn sec" href="/" target="_blank" style="text-decoration:none">תצוגה מקדימה</a><button class="sec" id="logout">יציאה</button></header>
+<main style="padding-bottom:90px">
+<div class="card"><h2>הוספת תמונות וסרטונים</h2>
+<div class="row"><input type="file" id="file" multiple accept="image/*,video/*"><span class="small">תמונות מוקטנות אוטומטית. סרטונים עד 120MB. סך הכל בשרת עד 200MB.</span></div>
+<div id="uploads"></div></div>
+<div class="card"><h2>הוספת הודעת טקסט</h2>
+<div class="row"><input type="text" id="tname" placeholder="שם פנימי (לא מוצג)" style="width:180px"><input type="color" id="tbg" value="#14213d" title="רקע"><input type="color" id="tfg" value="#ffffff" title="טקסט"></div>
+<textarea id="ttext" placeholder="הטקסט שיוצג על המסך"></textarea><button id="addText" class="green" style="margin-top:8px">הוסף הודעה</button></div>
+<div class="card"><h2>מה מוצג על המסך (גרור כדי לשנות סדר)</h2><div id="list"></div><div id="emptyList" class="small">אין עדיין תוכן.</div></div>
+<div class="card"><h2>מוזיקת רקע</h2>
+<div class="row"><input type="file" id="mfile" multiple accept="audio/*"><label>עוצמה <input type="range" id="mvol" min="0" max="1" step="0.05"></label></div>
+<div id="mlist" style="margin-top:8px"></div><div class="small">המוזיקה מושתקת אוטומטית בזמן סרטון עם קול.</div></div>
+<div class="card"><h2>הגדרות</h2>
+<div class="row"><label>שורת הודעות רצה בתחתית המסך: <input type="text" id="ticker" style="width:420px;max-width:100%"></label></div>
+<div class="row" style="margin-top:8px"><label>זמן ברירת מחדל לתמונה (שניות): <input type="number" id="slide" min="3" max="120" style="width:80px"></label></div></div>
+</main>
+<div class="bar"><button id="save" class="green">שמור ועדכן את המסך</button><span id="msg"></span></div>
+</div>
+<script>
+var T=localStorage.getItem('bms_t')||'',C=null;
+function $(i){return document.getElementById(i)}
+function api(path,opt){opt=opt||{};opt.headers=Object.assign({'authorization':'Bearer '+T},opt.headers||{});return fetch(path,opt).then(function(r){if(r.status===401){logout();throw new Error('unauthorized')}return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'error');return j})})}
+function say(t,bad){var m=$('msg');m.textContent=t;m.className=bad?'err':'';if(!bad)setTimeout(function(){if(m.textContent===t)m.textContent=''},4000)}
+function logout(){localStorage.removeItem('bms_t');T='';$('app').style.display='none';$('login').style.display='block'}
+$('logout').onclick=logout;
+$('loginBtn').onclick=function(){fetch('/api/login',{method:'POST',body:JSON.stringify({password:$('pw').value})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw 0;return j})}).then(function(j){T=j.token;localStorage.setItem('bms_t',T);init()}).catch(function(){$('lerr').textContent='סיסמה שגויה'})};
+$('pw').onkeydown=function(e){if(e.key==='Enter')$('loginBtn').click()};
+function init(){api('/api/admin/config').then(function(c){C=c;$('login').style.display='none';$('app').style.display='block';render()}).catch(function(){$('login').style.display='block'})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function thumb(i){
+  if(i.type==='image')return '<div class="thumb"><img src="/media/'+i.id+'"></div>';
+  if(i.type==='video')return '<div class="thumb"><video src="/media/'+i.id+'#t=0.5" preload="metadata" muted></video></div>';
+  if(i.type==='text')return '<div class="thumb" style="background:'+esc(i.bg||'#14213d')+';color:'+esc(i.fg||'#fff')+'">'+esc((i.text||'').slice(0,40))+'</div>';
+  return '<div class="thumb">♪</div>'}
+function rowHtml(i,mus){
+  var h='<div class="item'+(i.enabled===false?' off':'')+'" draggable="'+(!mus)+'" data-id="'+i.id+'"><span class="grip">⠿</span>'+thumb(i)+'<div class="meta"><div class="t"><input type="text" class="name" value="'+esc(i.name)+'" data-k="name">'+
+   '<label><input type="checkbox" data-k="enabled" '+(i.enabled!==false?'checked':'')+'> מוצג</label></div>';
+  if(i.type==='text')h+='<textarea data-k="text" style="min-height:50px">'+esc(i.text||'')+'</textarea><div class="row"><label class="small">רקע <input type="color" data-k="bg" value="'+esc(i.bg||'#14213d')+'"></label><label class="small">טקסט <input type="color" data-k="fg" value="'+esc(i.fg||'#ffffff')+'"></label></div>';
+  if(!mus&&i.type!=='video')h+='<label class="small">שניות: <input type="number" data-k="duration" min="2" max="600" value="'+(i.duration||10)+'" style="width:70px"></label> ';
+  if(i.type==='video')h+='<label class="small"><input type="checkbox" data-k="sound" '+(i.sound?'checked':'')+'> עם קול</label> ';
+  if(i.type==='image'||i.type==='video')h+='<label class="small"><input type="checkbox" data-k="fit" '+(i.fit==='cover'?'checked':'')+'> מילוי מסך (חיתוך)</label> ';
+  if(!mus)h+='<div class="small" style="margin-top:6px">מתאריך <input type="date" data-k="from" value="'+(i.from||'')+'"> עד תאריך <input type="date" data-k="until" value="'+(i.until||'')+'"> <span>(אופציונלי, יוסר אוטומטית אחרי התאריך)</span></div>';
+  h+='</div><button class="red" data-del="'+i.id+'">מחק</button></div>';return h}
+function render(){
+  $('list').innerHTML=C.items.map(function(i){return rowHtml(i,false)}).join('');
+  $('emptyList').style.display=C.items.length?'none':'block';
+  $('mlist').innerHTML=(C.music||[]).map(function(i){return rowHtml(i,true)}).join('');
+  $('ticker').value=C.ticker||'';$('slide').value=C.slideSeconds||10;$('mvol').value=C.musicVolume==null?0.4:C.musicVolume;
+  bind()}
+function collect(){
+  function read(box,arr){var m={};arr.forEach(function(i){m[i.id]=Object.assign({},i)});
+    box.querySelectorAll('.item').forEach(function(r){var o=m[r.dataset.id];if(!o)return;r.querySelectorAll('[data-k]').forEach(function(e){var k=e.dataset.k;
+      if(e.type==='checkbox'){if(k==='fit')o.fit=e.checked?'cover':'contain';else o[k]=e.checked}else if(e.type==='number')o[k]=+e.value;else o[k]=e.value})});
+    return Array.from(box.querySelectorAll('.item')).map(function(r){return m[r.dataset.id]}).filter(Boolean)}
+  C.items=read($('list'),C.items);C.music=read($('mlist'),C.music||[]);
+  C.ticker=$('ticker').value;C.slideSeconds=+$('slide').value||10;C.musicVolume=+$('mvol').value}
+function save(){collect();$('save').disabled=true;return api('/api/admin/config',{method:'PUT',body:JSON.stringify(C)}).then(function(c){C=c;render();say('נשמר. המסך יתעדכן תוך כדקה.')}).catch(function(e){say('שגיאה: '+e.message,1)}).then(function(){$('save').disabled=false})}
+$('save').onclick=save;
+function bind(){
+  document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('למחוק?'))return;collect();api('/api/admin/delete',{method:'POST',body:JSON.stringify({id:b.dataset.del})}).then(function(c){C=c;render()}).catch(function(e){say(e.message,1)})}});
+  var dragEl=null,list=$('list');
+  list.querySelectorAll('.item').forEach(function(it){
+    it.ondragstart=function(e){dragEl=it;it.classList.add('drag');e.dataTransfer.effectAllowed='move'};
+    it.ondragend=function(){it.classList.remove('drag');dragEl=null};
+    it.ondragover=function(e){e.preventDefault();if(!dragEl||dragEl===it)return;var r=it.getBoundingClientRect();list.insertBefore(dragEl,(e.clientY-r.top)>r.height/2?it.nextSibling:it)};
+  })}
+$('addText').onclick=function(){if(!$('ttext').value.trim())return;collect();api('/api/admin/text',{method:'POST',body:JSON.stringify({name:$('tname').value||'הודעה',text:$('ttext').value,bg:$('tbg').value,fg:$('tfg').value})}).then(function(c){C=c;$('ttext').value='';$('tname').value='';render();say('ההודעה נוספה. לחץ שמור.')}).catch(function(e){say(e.message,1)})};
+// uploads
+function resizeImage(file){return new Promise(function(res,rej){
+  if(file.type==='image/gif'||file.type==='image/svg+xml'){res({blob:file,mime:file.type});return}
+  var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){var s=Math.min(1,1920/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),cv=document.createElement('canvas');cv.width=w;cv.height=h;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);cv.toBlob(function(b){URL.revokeObjectURL(u);b?res({blob:b,mime:'image/jpeg'}):rej(new Error('resize'))},'image/jpeg',0.86)};
+  im.onerror=function(){rej(new Error('לא ניתן לקרוא את התמונה'))};im.src=u})}
+function uploadOne(file,kind){
+  var box=document.createElement('div');box.className='small';box.innerHTML=esc(file.name)+'<div class="prog"><div></div></div>';$('uploads').appendChild(box);var bar=box.querySelector('.prog>div');
+  var prep=(file.type.indexOf('image/')===0&&kind!=='music')?resizeImage(file):Promise.resolve({blob:file,mime:file.type||'application/octet-stream'});
+  return prep.then(function(p){
+    return api('/api/admin/upload-start',{method:'POST',body:JSON.stringify({name:file.name,mime:p.mime,size:p.blob.size,kind:kind})}).then(function(st){
+      var n=Math.ceil(p.blob.size/st.chunk),i=0;
+      function part(){if(i>=n)return Promise.resolve();
+        var b=p.blob.slice(i*st.chunk,(i+1)*st.chunk);
+        return api('/api/admin/upload-part?id='+st.id+'&n='+i,{method:'PUT',body:b}).then(function(){i++;bar.style.width=Math.round(i/n*100)+'%';return part()})}
+      return part().then(function(){return api('/api/admin/upload-finish',{method:'POST',body:JSON.stringify({id:st.id,name:file.name.replace(/\.[^.]+$/,''),mime:p.mime,size:p.blob.size,kind:st.kind})})})
+    })}).then(function(c){C=c;box.remove()}).catch(function(e){box.innerHTML=esc(file.name)+' <span class="err">נכשל: '+esc(e.message)+'</span>'})}
+function uploadAll(files,kind){var fs=Array.from(files),p=save();fs.forEach(function(f){p=p.then(function(){return uploadOne(f,kind)})});p.then(function(){render();say('הועלה. לחץ שמור לעדכון המסך.')})}
+$('file').onchange=function(){uploadAll(this.files,'media');this.value=''};
+$('mfile').onchange=function(){uploadAll(this.files,'music');this.value=''};
+if(T)init();else $('login').style.display='block';
+</script></body></html>
